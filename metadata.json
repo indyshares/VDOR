@@ -1,0 +1,5 @@
+{
+  "name": "VDOR",
+  "description": "Privacy-friendly lightweight streaming front-end for video and audio platforms (YouTube, SoundCloud, PeerTube, media.ccc.de, Bandcamp).",
+  "requestFramePermissions": []
+}

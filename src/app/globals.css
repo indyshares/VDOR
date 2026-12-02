@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-display: "Outfit", "Plus Jakarta Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* VDOR Light Theme — Pearl White, Soft Silver, Ice Blue, Dark Graphite */
+  --vdor-bg: #f4f7fb;
+  --vdor-bg-ambient-1: rgba(37, 99, 235, 0.08);
+  --vdor-bg-ambient-2: rgba(2, 132, 199, 0.07);
+  --vdor-surface: #ffffff;
+  --vdor-surface-elevated: #eef3fa;
+  --vdor-glass: rgba(255, 255, 255, 0.74);
+  --vdor-glass-strong: rgba(255, 255, 255, 0.88);
+  --vdor-border: rgba(15, 23, 42, 0.09);
+  --vdor-divider: rgba(15, 23, 42, 0.07);
+  --vdor-primary: #2563eb;
+  --vdor-secondary: #0284c7;
+  --vdor-text-primary: #0f172a;
+  --vdor-text-secondary: #475569;
+  --vdor-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+}
+
+.dark {
+  /* VDOR Dark Theme — Midnight Black, Deep Navy, Graphite, Electric Blue, Subtle Cyan */
+  --vdor-bg: #060911;
+  --vdor-bg-ambient-1: rgba(59, 130, 246, 0.14);
+  --vdor-bg-ambient-2: rgba(56, 189, 248, 0.1);
+  --vdor-surface: #0c1322;
+  --vdor-surface-elevated: #121c31;
+  --vdor-glass: rgba(12, 19, 34, 0.68);
+  --vdor-glass-strong: rgba(15, 23, 42, 0.86);
+  --vdor-border: rgba(148, 163, 184, 0.16);
+  --vdor-divider: rgba(148, 163, 184, 0.11);
+  --vdor-primary: #3b82f6;
+  --vdor-secondary: #38bdf8;
+  --vdor-text-primary: #f1f5f9;
+  --vdor-text-secondary: #94a3b8;
+  --vdor-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.65);
+}
+
+html,
+body {
+  background-color: var(--vdor-bg);
+  color: var(--vdor-text-primary);
+  font-family: var(--font-body);
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.vdor-ambient-canvas {
+  background-color: var(--vdor-bg);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 12% -5%, var(--vdor-bg-ambient-1), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, var(--vdor-bg-ambient-2), transparent 65%);
+}
+
+.vdor-display {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+}
+
+.vdor-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.vdor-glass {
+  background-color: var(--vdor-glass);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--vdor-border);
+  box-shadow: var(--vdor-shadow);
+}
+
+.vdor-glass-subtle {
+  background-color: var(--vdor-glass);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  border: 1px solid var(--vdor-border);
+}
+
+.vdor-glass-strong {
+  background-color: var(--vdor-glass-strong);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--vdor-border);
+  box-shadow: var(--vdor-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 3px;
+}
