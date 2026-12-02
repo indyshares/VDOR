@@ -1,4 +1,4 @@
-name: Build VDOR release APK
+name: Build VDOR APK
 
 on:
   workflow_dispatch:
@@ -11,10 +11,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout selected branch
+      - name: Checkout
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Set up Java 21
         uses: actions/setup-java@v5
@@ -23,92 +21,90 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Build release APK
-        run: ./gradlew :app:assembleRelease --stacktrace
+      - name: Build APK
+        run: ./gradlew assembleContinuous --stacktrace
 
-      - name: Prepare release asset and notes
+      - name: Prepare release
         id: release
         shell: bash
         run: |
           set -euo pipefail
 
-          APK_DIR="app/build/outputs/apk/release"
-          METADATA="$APK_DIR/output-metadata.json"
+          APK_DIR="app/build/outputs/apk/continuous"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print | sort)
 
-          [ -f "$METADATA" ] || {
-            echo "::error::Release output metadata not found: $METADATA"
+          [ "${#APKS[@]}" -gt 0 ] || {
+            echo "::error::No APK files found in $APK_DIR"
             exit 1
           }
 
-          VERSION_NAME="$(jq -er '.elements[0].versionName' "$METADATA")"
-          VERSION_CODE="$(jq -er '.elements[0].versionCode' "$METADATA")"
-
-          [[ "$VERSION_NAME" =~ ^[0-9A-Za-z._+-]+$ ]] || {
-            echo "::error::Unsafe release versionName: $VERSION_NAME"
+          VERSION_NAME="$(sed -nE 's/^const val NEWPIPE_VERSION_NAME = "([^"]+)".*/\1/p' \
+            buildSrc/src/main/kotlin/ProjectConfig.kt | head -n1)"
+          [ -n "$VERSION_NAME" ] || {
+            echo "::error::Could not read app version from ProjectConfig.kt"
             exit 1
           }
 
-          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print)
-          [ "${#APKS[@]}" -eq 1 ] || {
-            echo "::error::Expected exactly one release APK, found ${#APKS[@]}"
-            exit 1
-          }
-
-          RELEASE_TAG="v${VERSION_NAME}"
-
-          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::Release tag already exists: $RELEASE_TAG"
-            exit 1
-          fi
-
+          RELEASE_TAG="vdor-v${VERSION_NAME}-build.${GITHUB_RUN_NUMBER}"
           mkdir -p dist
-          ASSET="dist/VDOR_v${VERSION_NAME}.apk"
-          cp "${APKS[0]}" "$ASSET"
 
-          APK_SIZE="$(stat -c%s "$ASSET")"
-          APK_SHA256="$(sha256sum "$ASSET" | cut -d' ' -f1)"
+          ASSETS=()
+          {
+            echo "## VDOR APK build"
+            echo "Version: $VERSION_NAME"
+            echo "Tag: $RELEASE_TAG"
+            echo "Commit: $GITHUB_SHA"
+            echo
+            echo "This APK is built using the repository's Continuous variant."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          cat > release-notes.md <<EOF
+          # VDOR $VERSION_NAME
+
+          Build: $GITHUB_RUN_NUMBER
+          Commit: $GITHUB_SHA
+
+          APKs were built using the repository's Continuous variant.
+          EOF
+
+          for APK in "${APKS[@]}"; do
+            ASSET="dist/$(basename "$APK")"
+            cp "$APK" "$ASSET"
+            ASSETS+=("$ASSET")
+
+            SIZE="$(stat -c%s "$ASSET")"
+            SHA256="$(sha256sum "$ASSET" | cut -d' ' -f1)"
+
+            {
+              echo "- $(basename "$ASSET") — $SIZE bytes"
+              echo "  SHA-256: $SHA256"
+            } >> release-notes.md
+
+            {
+              echo "- $(basename "$ASSET") — $SIZE bytes"
+              echo "  SHA-256: $SHA256"
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
 
           {
             echo "release_tag=$RELEASE_TAG"
             echo "version_name=$VERSION_NAME"
-            echo "version_code=$VERSION_CODE"
-            echo "asset=$ASSET"
-            echo "apk_size=$APK_SIZE"
-            echo "apk_sha256=$APK_SHA256"
           } >> "$GITHUB_OUTPUT"
 
-          {
-            echo "## VDOR release APK"
-            echo "Version: $VERSION_NAME (versionCode $VERSION_CODE)"
-            echo "Tag: $RELEASE_TAG"
-            echo "APK: VDOR_v${VERSION_NAME}.apk ($APK_SIZE bytes)"
-            echo "SHA-256: $APK_SHA256"
-            echo
-            echo '```json'
-            cat "$METADATA"
-            echo
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          cat > release-notes.md <<EOF
-          # VDOR $RELEASE_TAG
-
-          - Version: $VERSION_NAME
-          - Version code: $VERSION_CODE
-          - APK: \`VDOR_v${VERSION_NAME}.apk\` ($APK_SIZE bytes)
-          - SHA-256: \`$APK_SHA256\`
-          - Built from commit: \`$GITHUB_SHA\`
-          EOF
+          printf 'assets<<EOF\n%s\nEOF\n' "${ASSETS[*]}" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release and tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
           set -euo pipefail
+          read -r -a ASSETS <<< "$assets"
 
           gh release create "${{ steps.release.outputs.release_tag }}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "VDOR ${{ steps.release.outputs.release_tag }}" \
+            --title "VDOR ${{ steps.release.outputs.version_name }} (build $GITHUB_RUN_NUMBER)" \
             --notes-file release-notes.md \
-            "${{ steps.release.outputs.asset }}"
+            "${ASSETS[@]}"
