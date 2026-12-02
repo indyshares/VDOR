@@ -1,4 +1,4 @@
-name: "Build unsigned release APK on master"
+name: "Build unsigned release APK on master 2"
 
 on:
   workflow_dispatch:
